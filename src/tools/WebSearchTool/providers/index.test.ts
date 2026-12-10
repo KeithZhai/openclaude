@@ -16,6 +16,7 @@ const WEB_SEARCH_ENV_KEYS = [
   'TAVILY_API_KEY',
   'ANYSEARCH_API_KEY',
   'KEENABLE_API_KEY',
+  'TINYFISH_API_KEY',
   'AIMLAPI_API_KEY',
   'OPENAI_API_KEY',
   'EXA_API_KEY',
@@ -187,6 +188,21 @@ describe('getProviderChain', () => {
     const chain = getProviderChain('keenable' as ProviderMode)
     expect(chain).toHaveLength(1)
     expect(chain[0].name).toBe('keenable')
+    expect(chain[0].isConfigured()).toBe(true)
+  })
+
+  test('auto mode does not select TinyFish, even with a key', () => {
+    process.env.TINYFISH_API_KEY = 'sk-tinyfish-test'
+    expect(getProviderChain('auto').some(p => p.name === 'tinyfish')).toBe(false)
+  })
+
+  test('tinyfish mode selects the built-in provider, configured only with a key', () => {
+    delete process.env.TINYFISH_API_KEY
+    const chain = getProviderChain('tinyfish' as ProviderMode)
+    expect(chain).toHaveLength(1)
+    expect(chain[0].name).toBe('tinyfish')
+    expect(chain[0].isConfigured()).toBe(false)
+    process.env.TINYFISH_API_KEY = 'sk-tinyfish-test'
     expect(chain[0].isConfigured()).toBe(true)
   })
 

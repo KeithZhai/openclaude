@@ -38,6 +38,7 @@ const SEARCH_ENV_KEYS = [
   'ANYSEARCH_API_KEY',
   'ANYSEARCH_MAX_RESULTS',
   'KEENABLE_API_KEY',
+  'TINYFISH_API_KEY',
   'AIMLAPI_API_KEY',
   'OPENAI_API_KEY',
   'WEB_SEARCH_TIMEOUT_SEC',
@@ -369,6 +370,12 @@ describe('needsApiKey', () => {
     expect(needsApiKey(backend('tavily'))).toBe(false)
   })
 
+  test('TinyFish needs a key until one is set', () => {
+    expect(needsApiKey(backend('tinyfish'))).toBe(true)
+    process.env.TINYFISH_API_KEY = 'sk-tinyfish-test'
+    expect(needsApiKey(backend('tinyfish'))).toBe(false)
+  })
+
   test('Exa needs no key while the free tier is on, and keyless backends never do', () => {
     expect(needsApiKey(backend('exa'))).toBe(false)
     expect(needsApiKey(backend('ddg'))).toBe(false)
@@ -463,6 +470,16 @@ describe('applySearchSelection', () => {
     expect(process.env.WEB_SEARCH_PROVIDER).toBe('tavily')
     expect(process.env.TAVILY_API_KEY).toBe('tvly-key')
     expect(message).toBe('Web search set to Tavily with TAVILY_API_KEY.')
+  })
+
+  test('saves TinyFish with its key', () => {
+    const store = recordingStore()
+    const message = applySearchSelection(backend('tinyfish'), ' sk-tinyfish-key ', false, store)
+
+    expect(store.saves).toEqual([
+      { set: { WEB_SEARCH_PROVIDER: 'tinyfish', TINYFISH_API_KEY: 'sk-tinyfish-key' }, unset: [] },
+    ])
+    expect(message).toBe('Web search set to TinyFish with TINYFISH_API_KEY.')
   })
 
   test('ignores a key for a backend that takes none', () => {
